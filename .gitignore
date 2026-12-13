@@ -1,0 +1,20 @@
+# Maven build output
+target/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# VaultX local database files
+*.db
+*.db-shm
+*.db-wal
+.vaultx/
+
+# OS files
+.DS_Store
+Thumbs.db
