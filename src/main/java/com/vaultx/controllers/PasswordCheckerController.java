@@ -1,5 +1,6 @@
 package com.vaultx.controllers;
 
+import com.vaultx.components.Icons;
 import com.vaultx.components.PasswordStrengthBar;
 import com.vaultx.config.AppConfig;
 import com.vaultx.services.PasswordService;
@@ -19,8 +20,8 @@ import javafx.scene.layout.VBox;
 import java.util.Arrays;
 
 /**
- * Local password strength analyzer with heuristic pattern detection and
- * optional opt-in Have I Been Pwned k-anonymity breach checking.
+ * Local password strength analyzer with color-coded strength feedback
+ * (red / yellow / green) and optional HIBP k-anonymity breach check.
  */
 public class PasswordCheckerController {
 
@@ -47,11 +48,11 @@ public class PasswordCheckerController {
 
         // Input card
         VBox inputCard = new VBox(12);
-        inputCard.getStyleClass().add("card");
+        inputCard.getStyleClass().add("glass-card");
         inputCard.setPadding(new Insets(20));
 
         Label inputLabel = new Label("Password to Analyze");
-        inputLabel.getStyleClass().add("section-header");
+        inputLabel.getStyleClass().add("title-medium");
 
         PasswordField pwdHidden = new PasswordField();
         pwdHidden.setPromptText("Type or paste a password to evaluate...");
@@ -64,6 +65,7 @@ public class PasswordCheckerController {
         Button toggleBtn = new Button("Show");
         toggleBtn.getStyleClass().add("btn-secondary");
         toggleBtn.setMinWidth(64);
+        Icons.applyButtonPressEffect(toggleBtn);
         toggleBtn.setOnAction(e -> {
             boolean show = !pwdVisible.isVisible();
             pwdVisible.setVisible(show);
@@ -90,11 +92,11 @@ public class PasswordCheckerController {
         feedbackCard.setPadding(new Insets(20));
 
         Label warningsTitle = new Label("Detected Patterns & Risks");
-        warningsTitle.getStyleClass().add("section-header");
+        warningsTitle.getStyleClass().add("title-medium");
         VBox warningsList = new VBox(4);
 
         Label suggestionsTitle = new Label("Improvement Suggestions");
-        suggestionsTitle.getStyleClass().add("section-header");
+        suggestionsTitle.getStyleClass().add("title-medium");
         VBox suggestionsList = new VBox(4);
 
         feedbackCard.getChildren().addAll(warningsTitle, warningsList, suggestionsTitle, suggestionsList);
@@ -105,7 +107,7 @@ public class PasswordCheckerController {
         breachCard.setPadding(new Insets(20));
 
         Label breachTitle = new Label("Optional Breach Check (Have I Been Pwned k-Anonymity)");
-        breachTitle.getStyleClass().add("section-header");
+        breachTitle.getStyleClass().add("title-medium");
 
         Label breachDesc = new Label(
                 "Opt-in feature: sends only the first 5 characters of the SHA-1 hash to Pwned Passwords. "
@@ -115,6 +117,7 @@ public class PasswordCheckerController {
 
         Button breachBtn = new Button("Check Known Breaches");
         breachBtn.getStyleClass().add("btn-secondary");
+        Icons.applyButtonPressEffect(breachBtn);
         breachBtn.setDisable(!appConfig.isHibpCheckEnabled());
 
         Label breachResult = new Label(appConfig.isHibpCheckEnabled()
@@ -153,7 +156,7 @@ public class PasswordCheckerController {
                     breachResult.setStyle("-fx-text-fill: #E06C75;");
                 } else {
                     breachResult.setText("Not found in the Pwned Passwords dataset.");
-                    breachResult.setStyle("-fx-text-fill: #55B887;");
+                    breachResult.setStyle("-fx-text-fill: #52B788;");
                 }
             });
             task.setOnFailed(ev -> {
@@ -180,12 +183,12 @@ public class PasswordCheckerController {
                 warningsList.getChildren().clear();
                 if (analysis.warnings().isEmpty()) {
                     Label ok = new Label("No obvious weak patterns detected.");
-                    ok.getStyleClass().add("text-success");
+                    ok.getStyleClass().add("text-status-ok");
                     warningsList.getChildren().add(ok);
                 } else {
                     for (String w : analysis.warnings()) {
                         Label lbl = new Label("• " + w);
-                        lbl.getStyleClass().add("text-warning");
+                        lbl.setStyle("-fx-text-fill: #E5B45F; -fx-font-size: 12px;");
                         lbl.setWrapText(true);
                         warningsList.getChildren().add(lbl);
                     }

@@ -1,5 +1,6 @@
 package com.vaultx.controllers;
 
+import com.vaultx.components.Icons;
 import com.vaultx.components.PasswordStrengthBar;
 import com.vaultx.services.AuthService;
 import com.vaultx.services.PasswordService;
@@ -22,8 +23,7 @@ import java.util.Arrays;
 import java.util.Optional;
 
 /**
- * Handles both first-time vault creation and master-password authentication.
- * Runs Argon2id key derivation off the JavaFX Application Thread so the UI stays responsive.
+ * Centered dark glassmorphism login and first-time setup screen.
  */
 public class LoginController {
 
@@ -42,12 +42,12 @@ public class LoginController {
     public Parent createView() {
         StackPane root = new StackPane();
         root.getStyleClass().add("app-background");
-        root.setPadding(new Insets(32));
+        root.setPadding(new Insets(36));
 
         VBox card = new VBox(16);
-        card.getStyleClass().add("card");
-        card.setPadding(new Insets(28));
-        card.setMaxWidth(420);
+        card.getStyleClass().add("glass-login");
+        card.setPadding(new Insets(32));
+        card.setMaxWidth(430);
         card.setMaxHeight(VBox.USE_PREF_SIZE);
 
         Label brand = new Label("VaultX");
@@ -61,12 +61,11 @@ public class LoginController {
         }
 
         Label subtitle = new Label(vaultExists
-                ? "Enter your master password to unlock your encrypted vault."
-                : "First-time setup: create a strong master password to protect your vault.");
+                ? "Welcome back. Enter your master password to unlock your vault."
+                : "First-time setup: create a strong master password to encrypt your vault.");
         subtitle.getStyleClass().add("text-secondary");
         subtitle.setWrapText(true);
 
-        // Master password input with Show/Hide toggle
         Label pwdLabel = new Label("Master Password");
         pwdLabel.getStyleClass().add("section-header");
 
@@ -81,6 +80,7 @@ public class LoginController {
         Button togglePwdBtn = new Button("Show");
         togglePwdBtn.getStyleClass().add("btn-secondary");
         togglePwdBtn.setMinWidth(64);
+        Icons.applyButtonPressEffect(togglePwdBtn);
         togglePwdBtn.setOnAction(e -> {
             boolean show = !pwdVisible.isVisible();
             pwdVisible.setVisible(show);
@@ -95,14 +95,16 @@ public class LoginController {
         HBox.setHgrow(pwdVisible, Priority.ALWAYS);
 
         Label errorLabel = new Label();
-        errorLabel.getStyleClass().add("text-error");
+        errorLabel.getStyleClass().add("text-alert");
         errorLabel.setWrapText(true);
+        errorLabel.setMaxWidth(Double.MAX_VALUE);
         errorLabel.setVisible(false);
         errorLabel.setManaged(false);
 
         Button submitBtn = new Button(vaultExists ? "Unlock Vault" : "Create Vault");
         submitBtn.getStyleClass().add("btn-primary");
         submitBtn.setMaxWidth(Double.MAX_VALUE);
+        Icons.applyButtonPressEffect(submitBtn);
 
         card.getChildren().addAll(brand, subtitle, pwdLabel, pwdInputBox);
 
@@ -131,6 +133,7 @@ public class LoginController {
             Button toggleConfirmBtn = new Button("Show");
             toggleConfirmBtn.getStyleClass().add("btn-secondary");
             toggleConfirmBtn.setMinWidth(64);
+            Icons.applyButtonPressEffect(toggleConfirmBtn);
             toggleConfirmBtn.setOnAction(e -> {
                 boolean show = !confirmVisible.isVisible();
                 confirmVisible.setVisible(show);
@@ -145,7 +148,7 @@ public class LoginController {
             HBox.setHgrow(confirmVisible, Priority.ALWAYS);
 
             Label noteLabel = new Label(
-                    "Important: VaultX cannot recover your master password if forgotten.");
+                    "Note: VaultX cannot recover your master password if forgotten.");
             noteLabel.getStyleClass().add("text-muted");
             noteLabel.setWrapText(true);
 
@@ -235,6 +238,7 @@ public class LoginController {
         card.getChildren().addAll(errorLabel, submitBtn);
         StackPane.setAlignment(card, Pos.CENTER);
         root.getChildren().add(card);
+        Icons.animateDialogIn(card);
         return root;
     }
 
@@ -242,6 +246,7 @@ public class LoginController {
         errorLabel.setText(message);
         errorLabel.setVisible(true);
         errorLabel.setManaged(true);
+        Icons.fadeIn(errorLabel);
     }
 
     private void hideError(Label errorLabel) {

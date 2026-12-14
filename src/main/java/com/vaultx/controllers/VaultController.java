@@ -2,6 +2,7 @@ package com.vaultx.controllers;
 
 import com.vaultx.components.ConfirmDialog;
 import com.vaultx.components.CredentialCard;
+import com.vaultx.components.Icons;
 import com.vaultx.components.PasswordStrengthBar;
 import com.vaultx.models.Credential;
 import com.vaultx.services.GeneratorService;
@@ -40,8 +41,8 @@ import java.util.Locale;
 import java.util.Objects;
 
 /**
- * Primary credential management screen supporting search, category filtering,
- * masked credential cards, copy actions, URL launching, and add/edit/delete modals.
+ * My Vault screen with search, category filter, compact charcoal rows,
+ * and glassmorphism add/edit credential modal.
  */
 public class VaultController {
 
@@ -80,6 +81,7 @@ public class VaultController {
 
         Button addBtn = new Button("+ Add Credential");
         addBtn.getStyleClass().add("btn-primary");
+        Icons.applyButtonPressEffect(addBtn);
         addBtn.setOnAction(e -> openCredentialModal(root.getScene().getWindow(), null));
 
         Region headerSpacer = new Region();
@@ -87,7 +89,6 @@ public class VaultController {
         HBox header = new HBox(12, title, headerSpacer, addBtn);
         header.setAlignment(Pos.CENTER_LEFT);
 
-        // Search & category filter bar
         searchField = new TextField();
         searchField.setPromptText("Search by site, username, URL, or notes...");
         HBox.setHgrow(searchField, Priority.ALWAYS);
@@ -97,18 +98,18 @@ public class VaultController {
         categoryFilter.getItems().add(ALL_CATEGORIES);
         categoryFilter.getItems().addAll(Credential.CATEGORIES);
         categoryFilter.setValue(ALL_CATEGORIES);
-        categoryFilter.setPrefWidth(170);
+        categoryFilter.setPrefWidth(175);
         categoryFilter.setOnAction(e -> renderList());
 
         HBox filterBar = new HBox(10, searchField, categoryFilter);
         filterBar.setAlignment(Pos.CENTER_LEFT);
 
         statusBanner = new Label();
-        statusBanner.getStyleClass().add("text-success");
+        statusBanner.getStyleClass().add("text-status-ok");
         statusBanner.setVisible(false);
         statusBanner.setManaged(false);
 
-        listContainer = new VBox(10);
+        listContainer = new VBox(8);
         ScrollPane scrollPane = new ScrollPane(listContainer);
         scrollPane.setFitToWidth(true);
         VBox.setVgrow(scrollPane, Priority.ALWAYS);
@@ -162,7 +163,7 @@ public class VaultController {
         if (filtered.isEmpty()) {
             VBox emptyBox = new VBox(8);
             emptyBox.getStyleClass().add("card");
-            emptyBox.setPadding(new Insets(24));
+            emptyBox.setPadding(new Insets(26));
             emptyBox.setAlignment(Pos.CENTER);
 
             Label emptyLbl = new Label(loadedCredentials.isEmpty()
@@ -235,6 +236,7 @@ public class VaultController {
 
         Button openUrlBtn = new Button("Open");
         openUrlBtn.getStyleClass().add("btn-secondary");
+        Icons.applyButtonPressEffect(openUrlBtn);
         openUrlBtn.setOnAction(e -> openUrlInBrowser(siteUrlField.getText()));
         HBox urlRow = new HBox(8, siteUrlField, openUrlBtn);
         HBox.setHgrow(siteUrlField, Priority.ALWAYS);
@@ -256,6 +258,7 @@ public class VaultController {
 
         Button toggleBtn = new Button("Show");
         toggleBtn.getStyleClass().add("btn-secondary");
+        Icons.applyButtonPressEffect(toggleBtn);
         toggleBtn.setOnAction(e -> {
             boolean show = !pwdVisible.isVisible();
             pwdVisible.setVisible(show);
@@ -267,6 +270,7 @@ public class VaultController {
 
         Button genBtn = new Button("Generate");
         genBtn.getStyleClass().add("btn-secondary");
+        Icons.applyButtonPressEffect(genBtn);
         genBtn.setOnAction(e -> {
             char[] generated = generatorService.generate(
                     new GeneratorService.Options(20, true, true, true, true));
@@ -307,8 +311,9 @@ public class VaultController {
         notesArea.setWrapText(true);
 
         Label errorLabel = new Label();
-        errorLabel.getStyleClass().add("text-error");
+        errorLabel.getStyleClass().add("text-alert");
         errorLabel.setWrapText(true);
+        errorLabel.setMaxWidth(Double.MAX_VALUE);
         errorLabel.setVisible(false);
         errorLabel.setManaged(false);
 
@@ -331,10 +336,12 @@ public class VaultController {
 
         Button cancelBtn = new Button("Cancel");
         cancelBtn.getStyleClass().add("btn-secondary");
+        Icons.applyButtonPressEffect(cancelBtn);
         cancelBtn.setOnAction(e -> modal.close());
 
         Button saveBtn = new Button(isEdit ? "Save Changes" : "Save Credential");
         saveBtn.getStyleClass().add("btn-primary");
+        Icons.applyButtonPressEffect(saveBtn);
         saveBtn.setOnAction(e -> {
             char[] pwdChars = pwdHidden.getText().toCharArray();
             try {
@@ -368,14 +375,15 @@ public class VaultController {
         actions.setAlignment(Pos.CENTER_RIGHT);
 
         form.getChildren().addAll(errorLabel, actions);
-        form.getStyleClass().add("app-background");
-        form.setPadding(new Insets(22));
-        form.setPrefWidth(480);
+        form.getStyleClass().add("glass-dialog");
+        form.setPadding(new Insets(24));
+        form.setPrefWidth(490);
 
         Scene scene = new Scene(form);
         scene.getStylesheets().add(
                 Objects.requireNonNull(getClass().getResource("/styles/vaultx.css")).toExternalForm());
         modal.setScene(scene);
+        Icons.animateDialogIn(form);
         modal.showAndWait();
     }
 
@@ -404,10 +412,11 @@ public class VaultController {
 
     private void showStatus(String msg, boolean isError) {
         statusBanner.setText(msg);
-        statusBanner.getStyleClass().removeAll("text-success", "text-error");
-        statusBanner.getStyleClass().add(isError ? "text-error" : "text-success");
+        statusBanner.getStyleClass().removeAll("text-status-ok", "text-alert");
+        statusBanner.getStyleClass().add(isError ? "text-alert" : "text-status-ok");
         statusBanner.setVisible(true);
         statusBanner.setManaged(true);
+        Icons.fadeIn(statusBanner);
     }
 
     private boolean containsIgnoreCase(String value, String query) {

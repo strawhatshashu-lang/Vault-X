@@ -1,5 +1,6 @@
 package com.vaultx;
 
+import com.vaultx.components.Icons;
 import com.vaultx.components.Sidebar;
 import com.vaultx.config.AppConfig;
 import com.vaultx.controllers.DashboardController;
@@ -27,6 +28,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
@@ -35,8 +37,7 @@ import java.util.Objects;
 
 /**
  * Entry point for the VaultX desktop password manager.
- * Wires dependencies, initializes the local SQLite database, manages screen navigation,
- * and enforces auto-lock inactivity and clean shutdown locking.
+ * Hosts the 1200x760 window, smooth screen transitions, and auto-lock timer.
  */
 public class Main extends Application {
 
@@ -49,8 +50,8 @@ public class Main extends Application {
     private GeneratorService generatorService;
     private ClipboardManager clipboardManager;
 
-    private Stage primaryStage;
     private Scene mainScene;
+    private StackPane contentHost;
     private BorderPane unlockedShell;
     private Sidebar sidebar;
     private VaultController activeVaultController;
@@ -58,7 +59,6 @@ public class Main extends Application {
 
     @Override
     public void start(Stage stage) {
-        this.primaryStage = stage;
         initializeDependencies();
 
         try {
@@ -71,10 +71,13 @@ public class Main extends Application {
         }
 
         stage.setTitle(AppConfig.APP_NAME);
-        stage.setMinWidth(960);
-        stage.setMinHeight(640);
+        stage.setMinWidth(1020);
+        stage.setMinHeight(680);
 
-        mainScene = new Scene(createLoginView(), 1080, 720);
+        contentHost = new StackPane(createLoginView());
+        contentHost.getStyleClass().add("app-background");
+
+        mainScene = new Scene(contentHost, 1200, 760);
         mainScene.getStylesheets().add(
                 Objects.requireNonNull(getClass().getResource("/styles/vaultx.css")).toExternalForm());
 
@@ -122,7 +125,8 @@ public class Main extends Application {
         unlockedShell.setLeft(sidebar);
 
         navigateTo(Sidebar.NavItem.DASHBOARD);
-        mainScene.setRoot(unlockedShell);
+        contentHost.getChildren().setAll(unlockedShell);
+        Icons.fadeIn(unlockedShell);
         resetAutoLockTimer();
     }
 
@@ -137,46 +141,39 @@ public class Main extends Application {
         }
 
         sidebar.setActive(item);
-        switch (item) {
-            case DASHBOARD -> {
-                DashboardController dashboard = new DashboardController(
-                        vaultService,
-                        passwordService,
-                        clipboardManager,
-                        this::navigateTo,
-                        () -> openVaultAndAddModal()
-                );
-                unlockedShell.setCenter(dashboard.createView());
-            }
+        Parent view = switch (item) {
+            case DASHBOARD -> new DashboardController(
+                    vaultService,
+                    passwordService,
+                    clipboardManager,
+                    this::navigateTo,
+                    this::openVaultAndAddModal
+            ).createView();
             case VAULT -> {
                 activeVaultController = new VaultController(
                         vaultService, generatorService, passwordService, clipboardManager);
-                unlockedShell.setCenter(activeVaultController.createView(false));
+                yield activeVaultController.createView(false);
             }
-            case GENERATOR -> {
-                GeneratorController generator = new GeneratorController(
-                        generatorService, passwordService, clipboardManager);
-                unlockedShell.setCenter(generator.createView());
-            }
-            case CHECKER -> {
-                PasswordCheckerController checker = new PasswordCheckerController(
-                        passwordService, appConfig);
-                unlockedShell.setCenter(checker.createView());
-            }
-            case SETTINGS -> {
-                SettingsController settings = new SettingsController(
-                        appConfig, vaultRepository, databaseManager,
-                        this::lockVault, this::resetAutoLockTimer);
-                unlockedShell.setCenter(settings.createView());
-            }
-        }
+            case GENERATOR -> new GeneratorController(
+                    generatorService, passwordService, clipboardManager).createView();
+            case CHECKER -> new PasswordCheckerController(
+                    passwordService, appConfig).createView();
+            case SETTINGS -> new SettingsController(
+                    appConfig, vaultRepository, databaseManager,
+                    this::lockVault, this::resetAutoLockTimer).createView();
+        };
+
+        unlockedShell.setCenter(view);
+        Icons.fadeIn(view);
     }
 
     private void openVaultAndAddModal() {
         sidebar.setActive(Sidebar.NavItem.VAULT);
         activeVaultController = new VaultController(
                 vaultService, generatorService, passwordService, clipboardManager);
-        unlockedShell.setCenter(activeVaultController.createView(true));
+        Parent view = activeVaultController.createView(true);
+        unlockedShell.setCenter(view);
+        Icons.fadeIn(view);
     }
 
     private void lockVault() {
@@ -191,8 +188,10 @@ public class Main extends Application {
         if (clipboardManager != null) {
             clipboardManager.clearIfOwned();
         }
-        if (mainScene != null) {
-            mainScene.setRoot(createLoginView());
+        if (contentHost != null) {
+            Parent loginView = createLoginView();
+            contentHost.getChildren().setAll(loginView);
+            Icons.fadeIn(loginView);
         }
     }
 
@@ -220,6 +219,9 @@ public class Main extends Application {
     }
 
     private void shutdownCleanly() {
+        if (autoLockTimer != null) {
+            autoLockTimer.stop();
+        }
         if (activeVaultController != null) {
             activeVaultController.clearLoadedCredentials();
         }

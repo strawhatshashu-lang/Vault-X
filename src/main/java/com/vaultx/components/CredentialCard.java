@@ -13,9 +13,7 @@ import javafx.scene.layout.VBox;
 import java.util.function.Consumer;
 
 /**
- * Card component representing a single saved credential in the vault list.
- * Masks the password by default and provides quick actions for copying, toggling,
- * editing, and deleting.
+ * Clean dark-glass credential row with masked password, hover lift, and quick actions.
  */
 public class CredentialCard extends HBox {
 
@@ -26,10 +24,11 @@ public class CredentialCard extends HBox {
                           Consumer<Credential> onCopyPassword,
                           Consumer<Credential> onViewEdit,
                           Consumer<Credential> onDelete) {
-        getStyleClass().add("card");
-        setPadding(new Insets(14, 16, 14, 16));
+        getStyleClass().add("credential-row");
+        setPadding(new Insets(12, 16, 12, 16));
         setSpacing(14);
         setAlignment(Pos.CENTER_LEFT);
+        Icons.applyCardHoverLift(this);
 
         Label siteLabel = new Label(credential.getSiteName());
         siteLabel.getStyleClass().add("section-header");
@@ -46,37 +45,43 @@ public class CredentialCard extends HBox {
         Label passwordLabel = new Label("••••••••••••");
         passwordLabel.getStyleClass().addAll("text-muted", "monospace-text");
 
-        VBox infoBox = new VBox(4, titleRow, usernameLabel, passwordLabel);
+        VBox infoBox = new VBox(3, titleRow, usernameLabel, passwordLabel);
         HBox.setHgrow(infoBox, Priority.ALWAYS);
 
         Button toggleBtn = new Button("Show");
         toggleBtn.getStyleClass().add("btn-ghost");
+        Icons.applyButtonPressEffect(toggleBtn);
         toggleBtn.setOnAction(e -> {
             passwordVisible = !passwordVisible;
             if (passwordVisible) {
                 passwordLabel.setText(credential.getPasswordAsString());
                 toggleBtn.setText("Hide");
+                toggleBtn.getStyleClass().add("text-mint");
             } else {
                 passwordLabel.setText("••••••••••••");
                 toggleBtn.setText("Show");
+                toggleBtn.getStyleClass().remove("text-mint");
             }
         });
 
         Button copyUserBtn = new Button("Copy User");
         copyUserBtn.getStyleClass().add("btn-secondary");
+        Icons.applyButtonPressEffect(copyUserBtn);
         copyUserBtn.setOnAction(e -> onCopyUsername.accept(credential));
 
         Button copyPassBtn = new Button("Copy Pass");
         copyPassBtn.getStyleClass().add("btn-secondary");
+        Icons.applyButtonPressEffect(copyPassBtn);
         copyPassBtn.setOnAction(e -> onCopyPassword.accept(credential));
 
-        Button editBtn = new Button("Details / Edit");
+        Button editBtn = new Button("Edit");
         editBtn.getStyleClass().add("btn-secondary");
+        Icons.applyButtonPressEffect(editBtn);
         editBtn.setOnAction(e -> onViewEdit.accept(credential));
 
         Button deleteBtn = new Button("Delete");
         deleteBtn.getStyleClass().add("btn-ghost");
-        deleteBtn.setStyle("-fx-text-fill: #E06C75;");
+        Icons.applyButtonPressEffect(deleteBtn);
         deleteBtn.setOnAction(e -> onDelete.accept(credential));
 
         Region spacer = new Region();

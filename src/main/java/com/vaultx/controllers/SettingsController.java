@@ -1,6 +1,7 @@
 package com.vaultx.controllers;
 
 import com.vaultx.components.ConfirmDialog;
+import com.vaultx.components.Icons;
 import com.vaultx.config.AppConfig;
 import com.vaultx.database.DatabaseManager;
 import com.vaultx.database.VaultRepository;
@@ -26,8 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Application settings screen: auto-lock timeout, clipboard clearing interval,
- * HIBP opt-in, encrypted database backup/restore, and About VaultX.
+ * Settings screen with charcoal panels, subtle glass accents, and live security controls.
  */
 public class SettingsController {
 
@@ -63,16 +63,17 @@ public class SettingsController {
         VBox header = new VBox(4, title, subtitle);
 
         Label statusLabel = new Label();
+        statusLabel.getStyleClass().add("text-status-ok");
         statusLabel.setVisible(false);
         statusLabel.setManaged(false);
 
         // Security Behavior Card
         VBox securityCard = new VBox(14);
-        securityCard.getStyleClass().add("card");
+        securityCard.getStyleClass().add("glass-card");
         securityCard.setPadding(new Insets(20));
 
         Label secTitle = new Label("Security & Session");
-        secTitle.getStyleClass().add("section-header");
+        secTitle.getStyleClass().add("title-medium");
 
         Map<String, Integer> autoLockOptions = new LinkedHashMap<>();
         autoLockOptions.put("1 minute", 1);
@@ -85,7 +86,7 @@ public class SettingsController {
         ComboBox<String> autoLockBox = new ComboBox<>();
         autoLockBox.getItems().addAll(autoLockOptions.keySet());
         autoLockBox.setValue(findKeyByValue(autoLockOptions, appConfig.getAutoLockMinutes(), "5 minutes"));
-        autoLockBox.setPrefWidth(160);
+        autoLockBox.setPrefWidth(165);
 
         autoLockBox.setOnAction(e -> {
             int mins = autoLockOptions.getOrDefault(autoLockBox.getValue(), AppConfig.DEFAULT_AUTO_LOCK_MINUTES);
@@ -104,7 +105,7 @@ public class SettingsController {
         ComboBox<String> clipboardBox = new ComboBox<>();
         clipboardBox.getItems().addAll(clipboardOptions.keySet());
         clipboardBox.setValue(findKeyByValue(clipboardOptions, appConfig.getClipboardClearSeconds(), "20 seconds"));
-        clipboardBox.setPrefWidth(160);
+        clipboardBox.setPrefWidth(165);
 
         clipboardBox.setOnAction(e -> {
             int secs = clipboardOptions.getOrDefault(clipboardBox.getValue(), AppConfig.DEFAULT_CLIPBOARD_CLEAR_SECONDS);
@@ -121,6 +122,7 @@ public class SettingsController {
 
         Button lockNowBtn = new Button("Lock Vault Immediately");
         lockNowBtn.getStyleClass().add("btn-danger");
+        Icons.applyButtonPressEffect(lockNowBtn);
         lockNowBtn.setOnAction(e -> onLockVault.run());
 
         securityCard.getChildren().addAll(
@@ -137,16 +139,16 @@ public class SettingsController {
         themeCard.setPadding(new Insets(20));
 
         Label themeTitle = new Label("Appearance");
-        themeTitle.getStyleClass().add("section-header");
+        themeTitle.getStyleClass().add("title-medium");
 
         ComboBox<String> themeBox = new ComboBox<>();
-        themeBox.getItems().add("Minimalist Dark (Default)");
-        themeBox.setValue("Minimalist Dark (Default)");
-        themeBox.setPrefWidth(210);
+        themeBox.getItems().add("Minimal Dark Glass (Default)");
+        themeBox.setValue("Minimal Dark Glass (Default)");
+        themeBox.setPrefWidth(220);
 
         themeCard.getChildren().addAll(
                 themeTitle,
-                settingRow("Application Theme", "Flat dark interface designed for low visual noise", themeBox)
+                settingRow("Application Theme", "Black and charcoal surfaces with subtle mint highlights", themeBox)
         );
 
         // Backup & Restore Card
@@ -155,7 +157,7 @@ public class SettingsController {
         backupCard.setPadding(new Insets(20));
 
         Label backupTitle = new Label("Encrypted Database Backup & Restore");
-        backupTitle.getStyleClass().add("section-header");
+        backupTitle.getStyleClass().add("title-medium");
 
         Label backupDesc = new Label(
                 "Backups copy the encrypted SQLite vault file. Your master password is still required to unlock any backup.");
@@ -164,10 +166,12 @@ public class SettingsController {
 
         Button backupBtn = new Button("Export Encrypted Backup");
         backupBtn.getStyleClass().add("btn-secondary");
+        Icons.applyButtonPressEffect(backupBtn);
         backupBtn.setOnAction(e -> handleBackup(content.getScene().getWindow(), statusLabel));
 
         Button restoreBtn = new Button("Restore from Backup");
         restoreBtn.getStyleClass().add("btn-secondary");
+        Icons.applyButtonPressEffect(restoreBtn);
         restoreBtn.setOnAction(e -> handleRestore(content.getScene().getWindow(), statusLabel));
 
         HBox backupActions = new HBox(10, backupBtn, restoreBtn);
@@ -179,7 +183,7 @@ public class SettingsController {
         aboutCard.setPadding(new Insets(20));
 
         Label aboutTitle = new Label("About " + AppConfig.APP_NAME);
-        aboutTitle.getStyleClass().add("section-header");
+        aboutTitle.getStyleClass().add("title-medium");
 
         Label aboutText = new Label(
                 AppConfig.APP_NAME + " v" + AppConfig.APP_VERSION + "\n"
@@ -269,10 +273,11 @@ public class SettingsController {
 
     private void showStatus(Label statusLabel, String msg, boolean isError) {
         statusLabel.setText(msg);
-        statusLabel.getStyleClass().removeAll("text-success", "text-error");
-        statusLabel.getStyleClass().add(isError ? "text-error" : "text-success");
+        statusLabel.getStyleClass().removeAll("text-status-ok", "text-alert");
+        statusLabel.getStyleClass().add(isError ? "text-alert" : "text-status-ok");
         statusLabel.setVisible(true);
         statusLabel.setManaged(true);
+        Icons.fadeIn(statusLabel);
     }
 
     private String findKeyByValue(Map<String, Integer> map, int target, String fallback) {

@@ -1,5 +1,6 @@
 package com.vaultx.controllers;
 
+import com.vaultx.components.Icons;
 import com.vaultx.components.Sidebar;
 import com.vaultx.models.Credential;
 import com.vaultx.services.PasswordService;
@@ -14,6 +15,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 import java.sql.SQLException;
@@ -23,8 +25,8 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Dashboard displaying real-time vault statistics, password health overview,
- * recently added/updated credentials, and quick actions.
+ * Charcoal dashboard with selective glass stat cards, mint progress indicators,
+ * real-time vault metrics, and quick actions.
  */
 public class DashboardController {
 
@@ -60,7 +62,17 @@ public class DashboardController {
         Label welcome = new Label("Welcome back. Your vault is unlocked and encrypted with AES-256-GCM.");
         welcome.getStyleClass().add("text-secondary");
 
-        VBox headerBox = new VBox(4, title, welcome);
+        VBox headerText = new VBox(4, title, welcome);
+        Region headerSpacer = new Region();
+        HBox.setHgrow(headerSpacer, Priority.ALWAYS);
+
+        Button topAddBtn = new Button("+ Add Credential");
+        topAddBtn.getStyleClass().add("btn-primary");
+        Icons.applyButtonPressEffect(topAddBtn);
+        topAddBtn.setOnAction(e -> onQuickAddCredential.run());
+
+        HBox headerRow = new HBox(12, headerText, headerSpacer, topAddBtn);
+        headerRow.setAlignment(Pos.CENTER_LEFT);
 
         List<Credential> credentials;
         String loadError = null;
@@ -73,13 +85,72 @@ public class DashboardController {
 
         PasswordService.VaultHealthSummary health = passwordService.analyzeVaultHealth(credentials);
 
-        // Stat cards row
         HBox statsRow = new HBox(14,
-                createStatCard("Total Accounts", String.valueOf(health.totalCount()), "Saved credentials", "text-primary"),
-                createStatCard("Strong Passwords", String.valueOf(health.strongCount()), "Score 70+ / 100", "text-success"),
-                createStatCard("Weak Passwords", String.valueOf(health.weakCount()), "Needs attention", health.weakCount() > 0 ? "text-error" : "text-secondary"),
-                createStatCard("Reused Passwords", String.valueOf(health.reusedCount()), "Shared across sites", health.reusedCount() > 0 ? "text-warning" : "text-secondary")
+                createStatCard("Total Passwords", String.valueOf(health.totalCount()), "Saved credentials", false),
+                createStatCard("Strong Passwords", String.valueOf(health.strongCount()), "Score 70+ / 100", true),
+                createStatCard("Weak Passwords", String.valueOf(health.weakCount()), "Needs attention", false),
+                createStatCard("Reused Passwords", String.valueOf(health.reusedCount()), "Shared across sites", false)
         );
+
+        // Password Health Overview card with subtle mint progress bar
+        VBox healthCard = new VBox(12);
+        healthCard.getStyleClass().add("card");
+        healthCard.setPadding(new Insets(18));
+
+        Label healthTitle = new Label("Password Health Overview");
+        healthTitle.getStyleClass().add("title-medium");
+
+        String healthSummaryText;
+        String badgeClass;
+        String badgeText;
+        if (health.totalCount() == 0) {
+            healthSummaryText = "Your vault is empty. Add your first credential to start tracking password health.";
+            badgeClass = "badge";
+            badgeText = "No Data";
+        } else if (health.weakCount() == 0 && health.reusedCount() == 0) {
+            healthSummaryText = "All saved passwords are strong and unique.";
+            badgeClass = "badge-mint";
+            badgeText = "Healthy";
+        } else {
+            healthSummaryText = String.format(
+                    "%d weak and %d reused password(s) detected. Update them in My Vault using the Password Generator.",
+                    health.weakCount(), health.reusedCount());
+            badgeClass = "badge";
+            badgeText = "Review Suggested";
+        }
+
+        Label healthStatus = new Label(badgeText);
+        healthStatus.getStyleClass().add(badgeClass);
+
+        HBox healthHeader = new HBox(10, healthTitle, healthStatus);
+        healthHeader.setAlignment(Pos.CENTER_LEFT);
+
+        double ratio = health.totalCount() == 0 ? 0.0 : (double) health.strongCount() / health.totalCount();
+        StackPane progressTrack = new StackPane();
+        progressTrack.setAlignment(Pos.CENTER_LEFT);
+        progressTrack.setPrefHeight(5);
+        progressTrack.setMinHeight(5);
+        progressTrack.setMaxHeight(5);
+        progressTrack.setStyle("-fx-background-color: #303338; -fx-background-radius: 3;");
+
+        Region progressFill = new Region();
+        progressFill.setPrefHeight(5);
+        progressFill.setMinHeight(5);
+        progressFill.setMaxHeight(5);
+        progressFill.setMaxWidth(0);
+        progressFill.setStyle("-fx-background-color: #52B788; -fx-background-radius: 3;");
+        progressTrack.getChildren().add(progressFill);
+        progressTrack.widthProperty().addListener((obs, o, n) -> {
+            double w = n.doubleValue() * ratio;
+            progressFill.setPrefWidth(w);
+            progressFill.setMaxWidth(w);
+        });
+
+        Label healthDesc = new Label(healthSummaryText);
+        healthDesc.getStyleClass().add("text-secondary");
+        healthDesc.setWrapText(true);
+
+        healthCard.getChildren().addAll(healthHeader, progressTrack, healthDesc);
 
         // Quick Actions card
         VBox quickActionsCard = new VBox(12);
@@ -87,68 +158,37 @@ public class DashboardController {
         quickActionsCard.setPadding(new Insets(18));
 
         Label qaTitle = new Label("Quick Actions");
-        qaTitle.getStyleClass().add("section-header");
+        qaTitle.getStyleClass().add("title-medium");
 
         Button addBtn = new Button("+ Add Credential");
-        addBtn.getStyleClass().add("btn-primary");
+        addBtn.getStyleClass().add("btn-secondary");
+        Icons.applyButtonPressEffect(addBtn);
         addBtn.setOnAction(e -> onQuickAddCredential.run());
 
         Button genBtn = new Button("Generate Password");
         genBtn.getStyleClass().add("btn-secondary");
+        Icons.applyButtonPressEffect(genBtn);
         genBtn.setOnAction(e -> onNavigate.accept(Sidebar.NavItem.GENERATOR));
 
         Button checkBtn = new Button("Analyze Password Strength");
         checkBtn.getStyleClass().add("btn-secondary");
+        Icons.applyButtonPressEffect(checkBtn);
         checkBtn.setOnAction(e -> onNavigate.accept(Sidebar.NavItem.CHECKER));
 
         HBox qaButtons = new HBox(10, addBtn, genBtn, checkBtn);
         quickActionsCard.getChildren().addAll(qaTitle, qaButtons);
 
-        // Password Health Overview card
-        VBox healthCard = new VBox(10);
-        healthCard.getStyleClass().add("card");
-        healthCard.setPadding(new Insets(18));
-
-        Label healthTitle = new Label("Password Health Overview");
-        healthTitle.getStyleClass().add("section-header");
-
-        String healthSummaryText;
-        String healthBadgeClass;
-        if (health.totalCount() == 0) {
-            healthSummaryText = "Your vault is empty. Add your first credential to start tracking password health.";
-            healthBadgeClass = "badge";
-        } else if (health.weakCount() == 0 && health.reusedCount() == 0) {
-            healthSummaryText = "All saved passwords are strong and unique.";
-            healthBadgeClass = "badge-success";
-        } else {
-            healthSummaryText = String.format(
-                    "%d weak and %d reused password(s) detected. Update them in My Vault using the Password Generator.",
-                    health.weakCount(), health.reusedCount());
-            healthBadgeClass = "badge-warning";
-        }
-
-        Label healthStatus = new Label(health.totalCount() == 0 ? "No Data"
-                : (health.weakCount() == 0 && health.reusedCount() == 0 ? "Healthy" : "Action Recommended"));
-        healthStatus.getStyleClass().add(healthBadgeClass);
-
-        Label healthDesc = new Label(healthSummaryText);
-        healthDesc.getStyleClass().add("text-secondary");
-        healthDesc.setWrapText(true);
-
-        HBox healthHeader = new HBox(10, healthTitle, healthStatus);
-        healthHeader.setAlignment(Pos.CENTER_LEFT);
-        healthCard.getChildren().addAll(healthHeader, healthDesc);
-
-        // Recent Credentials card
+        // Recently Added / Updated Credentials card
         VBox recentCard = new VBox(12);
         recentCard.getStyleClass().add("card");
         recentCard.setPadding(new Insets(18));
 
-        Label recentTitle = new Label("Recently Updated Credentials");
-        recentTitle.getStyleClass().add("section-header");
+        Label recentTitle = new Label("Recently Added Credentials");
+        recentTitle.getStyleClass().add("title-medium");
 
         Button viewAllBtn = new Button("Open My Vault");
         viewAllBtn.getStyleClass().add("btn-ghost");
+        Icons.applyButtonPressEffect(viewAllBtn);
         viewAllBtn.setOnAction(e -> onNavigate.accept(Sidebar.NavItem.VAULT));
 
         Region recentSpacer = new Region();
@@ -164,16 +204,15 @@ public class DashboardController {
         } else {
             int limit = Math.min(5, credentials.size());
             for (int i = 0; i < limit; i++) {
-                Credential c = credentials.get(i);
-                recentCard.getChildren().add(createRecentRow(c));
+                recentCard.getChildren().add(createRecentRow(credentials.get(i)));
             }
         }
 
-        content.getChildren().addAll(headerBox, statsRow, quickActionsCard, healthCard, recentCard);
+        content.getChildren().addAll(headerRow, statsRow, healthCard, quickActionsCard, recentCard);
 
         if (loadError != null) {
             Label errLbl = new Label(loadError);
-            errLbl.getStyleClass().add("text-error");
+            errLbl.getStyleClass().add("text-alert");
             content.getChildren().add(errLbl);
         }
 
@@ -185,22 +224,32 @@ public class DashboardController {
         return scrollPane;
     }
 
-    private VBox createStatCard(String title, String value, String subtitle, String valueStyleClass) {
+    private VBox createStatCard(String title, String value, String subtitle, boolean highlightMint) {
         VBox card = new VBox(6);
-        card.getStyleClass().add("card");
+        card.getStyleClass().add("glass-card");
         card.setPadding(new Insets(16));
         HBox.setHgrow(card, Priority.ALWAYS);
+        Icons.applyCardHoverLift(card);
+
+        Region dot = new Region();
+        dot.setPrefSize(6, 6);
+        dot.setMinSize(6, 6);
+        dot.setMaxSize(6, 6);
+        dot.setStyle("-fx-background-color: " + (highlightMint ? "#52B788" : "#71717A") + "; -fx-background-radius: 3;");
 
         Label titleLbl = new Label(title);
         titleLbl.getStyleClass().add("text-secondary");
 
+        HBox titleRow = new HBox(7, dot, titleLbl);
+        titleRow.setAlignment(Pos.CENTER_LEFT);
+
         Label valueLbl = new Label(value);
-        valueLbl.getStyleClass().addAll("stat-value", valueStyleClass);
+        valueLbl.getStyleClass().add(highlightMint ? "stat-value-mint" : "stat-value");
 
         Label subLbl = new Label(subtitle);
         subLbl.getStyleClass().add("text-muted");
 
-        card.getChildren().addAll(titleLbl, valueLbl, subLbl);
+        card.getChildren().addAll(titleRow, valueLbl, subLbl);
         return card;
     }
 
@@ -228,6 +277,7 @@ public class DashboardController {
         String pwdCopy = cred.getPasswordAsString();
         Button copyBtn = new Button("Copy Password");
         copyBtn.getStyleClass().add("btn-secondary");
+        Icons.applyButtonPressEffect(copyBtn);
         copyBtn.setOnAction(e -> clipboardManager.copyWithAutoClear(pwdCopy));
 
         row.getChildren().addAll(info, cat, date, copyBtn);

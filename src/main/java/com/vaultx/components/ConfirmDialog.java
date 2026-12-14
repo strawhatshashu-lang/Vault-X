@@ -15,7 +15,7 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Minimalist dark confirmation dialog for destructive or sensitive actions.
+ * Dark glassmorphism confirmation dialog with fade and scale entrance animation.
  */
 public final class ConfirmDialog {
 
@@ -43,10 +43,12 @@ public final class ConfirmDialog {
 
         Button cancelBtn = new Button("Cancel");
         cancelBtn.getStyleClass().add("btn-secondary");
+        Icons.applyButtonPressEffect(cancelBtn);
         cancelBtn.setOnAction(e -> dialog.close());
 
         Button confirmBtn = new Button(confirmLabel);
         confirmBtn.getStyleClass().add(destructive ? "btn-danger" : "btn-primary");
+        Icons.applyButtonPressEffect(confirmBtn);
         confirmBtn.setOnAction(e -> {
             confirmed.set(true);
             dialog.close();
@@ -56,15 +58,16 @@ public final class ConfirmDialog {
         actions.setAlignment(Pos.CENTER_RIGHT);
 
         VBox root = new VBox(14, titleLbl, msgLbl, actions);
-        root.getStyleClass().add("app-background");
-        root.setPadding(new Insets(20));
-        root.setPrefWidth(400);
+        root.getStyleClass().add("glass-dialog");
+        root.setPadding(new Insets(22));
+        root.setPrefWidth(410);
 
         Scene scene = new Scene(root);
         scene.getStylesheets().add(
                 Objects.requireNonNull(ConfirmDialog.class.getResource("/styles/vaultx.css")).toExternalForm()
         );
         dialog.setScene(scene);
+        Icons.animateDialogIn(root);
         dialog.showAndWait();
 
         return confirmed.get();

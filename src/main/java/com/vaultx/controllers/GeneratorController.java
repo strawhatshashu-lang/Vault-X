@@ -1,5 +1,6 @@
 package com.vaultx.controllers;
 
+import com.vaultx.components.Icons;
 import com.vaultx.components.PasswordStrengthBar;
 import com.vaultx.services.GeneratorService;
 import com.vaultx.services.PasswordService;
@@ -21,7 +22,7 @@ import javafx.scene.layout.VBox;
 import java.util.Arrays;
 
 /**
- * Password Generator screen powered by SecureRandom without modulo bias.
+ * Password Generator screen with dark charcoal surfaces and mint-green accents.
  */
 public class GeneratorController {
 
@@ -52,7 +53,7 @@ public class GeneratorController {
 
         // Output card
         VBox outputCard = new VBox(12);
-        outputCard.getStyleClass().add("card");
+        outputCard.getStyleClass().add("glass-card");
         outputCard.setPadding(new Insets(20));
 
         TextField outputField = new TextField();
@@ -62,9 +63,11 @@ public class GeneratorController {
 
         Button copyBtn = new Button("Copy");
         copyBtn.getStyleClass().add("btn-secondary");
+        Icons.applyButtonPressEffect(copyBtn);
 
         Button regenBtn = new Button("Regenerate");
         regenBtn.getStyleClass().add("btn-primary");
+        Icons.applyButtonPressEffect(regenBtn);
 
         HBox outputRow = new HBox(10, outputField, copyBtn, regenBtn);
         outputRow.setAlignment(Pos.CENTER_LEFT);
@@ -72,6 +75,7 @@ public class GeneratorController {
         PasswordStrengthBar strengthBar = new PasswordStrengthBar();
 
         Label statusLabel = new Label();
+        statusLabel.getStyleClass().add("text-status-ok");
         statusLabel.setVisible(false);
         statusLabel.setManaged(false);
 
@@ -83,10 +87,10 @@ public class GeneratorController {
         optionsCard.setPadding(new Insets(20));
 
         Label lenTitle = new Label("Password Length");
-        lenTitle.getStyleClass().add("section-header");
+        lenTitle.getStyleClass().add("title-medium");
 
         Label lenValueLabel = new Label("20 characters");
-        lenValueLabel.getStyleClass().add("text-accent");
+        lenValueLabel.getStyleClass().add("text-mint");
 
         Region lenSpacer = new Region();
         HBox.setHgrow(lenSpacer, Priority.ALWAYS);
@@ -110,7 +114,8 @@ public class GeneratorController {
         specialBox.setSelected(true);
 
         Label validationLabel = new Label();
-        validationLabel.getStyleClass().add("text-error");
+        validationLabel.getStyleClass().add("text-alert");
+        validationLabel.setMaxWidth(Double.MAX_VALUE);
         validationLabel.setVisible(false);
         validationLabel.setManaged(false);
 
@@ -172,10 +177,9 @@ public class GeneratorController {
             if (!text.isEmpty()) {
                 clipboardManager.copyWithAutoClear(text);
                 statusLabel.setText("Password copied to clipboard (auto-clears).");
-                statusLabel.getStyleClass().removeAll("text-error");
-                statusLabel.getStyleClass().add("text-success");
                 statusLabel.setVisible(true);
                 statusLabel.setManaged(true);
+                Icons.fadeIn(statusLabel);
             }
         });
 

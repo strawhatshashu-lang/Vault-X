@@ -1,6 +1,10 @@
 package com.vaultx.components;
 
 import com.vaultx.services.PasswordService;
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
@@ -8,9 +12,11 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 
 /**
- * Flat, minimalist password strength indicator bar with score and label.
+ * Color-coded password strength indicator bar (Red / Yellow / Mint Green)
+ * with smooth animated width transitions.
  */
 public class PasswordStrengthBar extends VBox {
 
@@ -18,6 +24,8 @@ public class PasswordStrengthBar extends VBox {
     private final StackPane trackPane;
     private final Label statusLabel;
     private final Label scoreLabel;
+    private int currentScore = 0;
+    private Timeline widthTimeline;
 
     public PasswordStrengthBar() {
         setSpacing(6);
@@ -27,12 +35,13 @@ public class PasswordStrengthBar extends VBox {
         trackPane.setPrefHeight(6);
         trackPane.setMinHeight(6);
         trackPane.setMaxHeight(6);
-        trackPane.setStyle("-fx-background-color: #303239; -fx-background-radius: 3;");
+        trackPane.setStyle("-fx-background-color: #303338; -fx-background-radius: 3;");
 
         fillBar = new Region();
         fillBar.setPrefHeight(6);
         fillBar.setMinHeight(6);
         fillBar.setMaxHeight(6);
+        fillBar.setPrefWidth(0);
         fillBar.setMaxWidth(0);
         fillBar.setStyle("-fx-background-color: #E06C75; -fx-background-radius: 3;");
 
@@ -51,19 +60,17 @@ public class PasswordStrengthBar extends VBox {
         infoRow.setAlignment(Pos.CENTER_LEFT);
 
         getChildren().addAll(trackPane, infoRow);
-
-        trackPane.widthProperty().addListener((obs, oldW, newW) -> updateFillWidth());
+        trackPane.widthProperty().addListener((obs, oldW, newW) -> updateFillWidth(false));
     }
-
-    private int currentScore = 0;
 
     public void update(PasswordService.PasswordAnalysis analysis) {
         if (analysis == null) {
             currentScore = 0;
             statusLabel.setText("Enter a password");
+            statusLabel.setStyle("-fx-text-fill: #71717A; -fx-font-size: 11px;");
             scoreLabel.setText("0 / 100");
-            fillBar.setStyle("-fx-background-color: #303239; -fx-background-radius: 3;");
-            updateFillWidth();
+            fillBar.setStyle("-fx-background-color: #303338; -fx-background-radius: 3;");
+            updateFillWidth(true);
             return;
         }
 
@@ -72,27 +79,38 @@ public class PasswordStrengthBar extends VBox {
         scoreLabel.setText(currentScore + " / 100");
 
         String color;
-        if (currentScore < 40) {
-            color = "#E06C75";
-            statusLabel.setStyle("-fx-text-fill: #E06C75; -fx-font-size: 12px;");
+        if (currentScore < 45) {
+            color = "#E06C75"; // Red
         } else if (currentScore < 70) {
-            color = "#E5B45F";
-            statusLabel.setStyle("-fx-text-fill: #E5B45F; -fx-font-size: 12px;");
+            color = "#E5B45F"; // Yellow / Amber
         } else {
-            color = "#55B887";
-            statusLabel.setStyle("-fx-text-fill: #55B887; -fx-font-size: 12px;");
+            color = "#52B788"; // Mint Green
         }
 
+        statusLabel.setStyle("-fx-text-fill: " + color + "; -fx-font-size: 12px; -fx-font-weight: bold;");
         fillBar.setStyle("-fx-background-color: " + color + "; -fx-background-radius: 3;");
-        updateFillWidth();
+        updateFillWidth(true);
     }
 
-    private void updateFillWidth() {
+    private void updateFillWidth(boolean animate) {
         double trackWidth = trackPane.getWidth();
-        if (trackWidth > 0) {
-            double target = (currentScore / 100.0) * trackWidth;
+        if (trackWidth <= 0) {
+            return;
+        }
+        double target = (currentScore / 100.0) * trackWidth;
+        if (widthTimeline != null) {
+            widthTimeline.stop();
+        }
+        if (!animate) {
             fillBar.setPrefWidth(target);
             fillBar.setMaxWidth(target);
+            return;
         }
+        widthTimeline = new Timeline(
+                new KeyFrame(Duration.millis(200),
+                        new KeyValue(fillBar.prefWidthProperty(), target, Interpolator.EASE_OUT),
+                        new KeyValue(fillBar.maxWidthProperty(), target, Interpolator.EASE_OUT))
+        );
+        widthTimeline.play();
     }
 }
